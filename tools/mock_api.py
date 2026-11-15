@@ -73,7 +73,7 @@ class H(BaseHTTPRequestHandler):
             # MOCK_THINK_OFF=kwargs|suffix|top — модель «размышляет», пока её не отключат этим способом;
             # при размышлениях MOCK_THINK_EMPTY (доля) ответов обрывается пустыми
             off = os.getenv("MOCK_THINK_OFF", "")
-            if off:
+            if off and not last.startswith(("Извлеки из сообщения", "Составь резюме")):
                 disabled = {"kwargs": (body.get("chat_template_kwargs") or {}).get("enable_thinking") is False,
                             "suffix": last.rstrip().endswith("/no_think"),
                             "top": body.get("enable_thinking") is False,
@@ -83,6 +83,8 @@ class H(BaseHTTPRequestHandler):
                     empty_rate = float(os.getenv("MOCK_LOW_EMPTY", "0"))
                 paths = re.findall(r"<фрагмент \d+>\n\[(.*?)\]", last)
                 text = "Тестовый ответ мок-сервера. Разделы: " + "; ".join(paths[:3])
+                if disabled and body.get("stream"):
+                    return self.stream(text)
                 if disabled:
                     return self.send(200, {"choices": [{"message": {"role": "assistant", "content": text},
                                                         "finish_reason": "stop"}],

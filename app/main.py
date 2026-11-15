@@ -48,6 +48,20 @@ consultant = Consultant(kb, api, storage)
 STATUS = {"started": time.time(), "vectors": "building"}
 
 
+CHAT_THINKING = os.getenv("CHAT_THINKING", "off").strip().lower()  # off — отвечать сразу, on — с размышлениями
+
+
+def _probe_thinking():
+    # Qwen3 по умолчанию размышляет перед ответом: на Cloud.ru это ~30 с до первого слова.
+    # Проба подбирает способ отключить размышления, который принимает сервис (см. Api.probe_thinking).
+    if CHAT_THINKING == "on":
+        STATUS["thinking"] = "on"
+        return
+    STATUS["thinking"] = "probing"
+    code = api.probe_thinking()
+    STATUS["thinking"] = f"off (способ {code})" if code else "on (сервис не дал отключить)"
+
+
 def _build_vectors():
     kb.build_vectors(api, cache_path=str(STORAGE_DIR / "embeddings_cache.json"))
     STATUS["vectors"] = "ready" if kb.vectors is not None else "unavailable (BM25 only)"
@@ -55,6 +69,7 @@ def _build_vectors():
 
 # индекс строится в фоне: сервис отвечает сразу, пока векторов нет — работает BM25
 threading.Thread(target=_build_vectors, daemon=True).start()
+threading.Thread(target=_probe_thinking, daemon=True).start()
 
 app = FastAPI(title="МТС EnergyTool — ИИ-консультант")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -83,7 +98,8 @@ def widget():
 @app.get("/api/health")
 def health():
     return {"ok": True, "chunks": kb.n, "vectors": STATUS["vectors"], "model": rag.LLM_MODEL,
-            "reranker": api.rerank_ok, "uptime": round(time.time() - STATUS["started"])}
+            "reranker": api.rerank_ok, "thinking": STATUS.get("thinking", "on"),
+            "uptime": round(time.time() - STATUS["started"])}
 
 
 @app.post("/api/sessions")

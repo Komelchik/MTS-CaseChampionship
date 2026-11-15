@@ -68,6 +68,19 @@ def log(*args):
     print(*args, file=sys.stderr, flush=True)
 
 
+def describe(exc: Exception) -> str:
+    """Ошибка для журнала: тип, код HTTP и начало ответа сервиса — по ним видно, что именно не принято."""
+    text = type(exc).__name__
+    response = getattr(exc, "response", None)
+    if response is not None:
+        try:
+            body = " ".join(response.text.split())[:300]
+        except Exception:  # тело ответа недоступно
+            body = ""
+        text += f" HTTP {response.status_code}: {body}"
+    return text
+
+
 # ---------------------------------------------------------------- текст
 
 _WORD = re.compile(r"[a-zа-я0-9]+")
@@ -379,7 +392,8 @@ class KnowledgeBase:
     # ---- векторный поиск
     def build_vectors(self, api: "Api", cache_path: str | None = None):
         import hashlib
-        key = hashlib.sha256((EMB_MODEL + "\n".join(c.text for c in self.chunks)).encode()).hexdigest()
+        # адрес сервиса — в ключе: векторы мок-сервера и настоящей модели несовместимы
+        key = hashlib.sha256((EMB_URL + EMB_MODEL + "\n".join(c.text for c in self.chunks)).encode()).hexdigest()
         if cache_path and os.path.isfile(cache_path):
             try:
                 with open(cache_path, encoding="utf-8") as f:
@@ -397,7 +411,7 @@ class KnowledgeBase:
                     json.dump({"key": key, "vectors": self.vectors}, f)
             log(f"Эмбеддинги базы: {len(self.vectors)}")
         except Exception as exc:  # эмбеддер недоступен — не беда, работаем на одном BM25
-            log(f"Эмбеддинги базы недоступны: {type(exc).__name__}: {exc}")
+            log(f"Эмбеддинги базы недоступны: {describe(exc)}")
             self.vectors = None
 
     def dense(self, qvec: list[float]) -> list[float]:
@@ -565,7 +579,13 @@ class Api:
         """Потоковая генерация (SSE OpenAI). Отдаёт куски текста без блока <think>."""
         body = {"model": LLM_MODEL, "messages": messages, "temperature": TEMPERATURE,
                 "max_tokens": max_tokens, "stream": True}
-        for use_kwargs in ([True, False] if self.thinking_flag else [False]):
+        if self.mode:  # проба нашла рабочий способ отключить размышления — пользуемся им
+            body.update(self.extra)
+            if self.suffix:
+                body["messages"] = [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + self.suffix}]
+        elif self.mode == 0:  # отключить не удалось: даём размышлениям место
+            body["max_tokens"] = max(max_tokens, self.min_tokens)
+        for use_kwargs in ([True, False] if self.thinking_flag and not self.mode else [False]):
             if use_kwargs:
                 body["chat_template_kwargs"] = {"enable_thinking": False}
             else:
@@ -703,7 +723,7 @@ def retrieve(kb: KnowledgeBase, api: Api | None, messages: list[dict], debug: di
             api.stats["emb_ok"] += 1
         except Exception as exc:
             api.stats["emb_fail"] += 1
-            log(f"Эмбеддинг запроса: {type(exc).__name__}")
+            log(f"Эмбеддинг запроса: {describe(exc)}")
     if focus:
         rquery = f"Вопрос клиента: {last}\n(Ранее в диалоге: {' '.join(m['content'] for m in messages[-4:-1])[-300:]})"
 
@@ -724,7 +744,7 @@ def retrieve(kb: KnowledgeBase, api: Api | None, messages: list[dict], debug: di
                     debug["rerank"] = [(kb.chunks[candidates[i]].path, round(s, 3)) for i, s in ranked[:FINAL_K]]
         except Exception as exc:
             api.stats["rerank_fail"] += 1
-            log(f"Реранкер: {type(exc).__name__}")
+            log(f"Реранкер: {describe(exc)}")
 
     chunks = [kb.chunks[i] for i in selected]
     if EXPAND_SECTIONS:
