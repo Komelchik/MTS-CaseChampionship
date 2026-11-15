@@ -1,0 +1,12 @@
+# данные кейса публиковать нельзя
+data/
+*.zip
+
+# секреты и локальные артефакты
+.env
+.venv/
+storage/
+__pycache__/
+*.pyc
+submission.csv
+debug.jsonl

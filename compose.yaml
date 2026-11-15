@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    image: energytool-consultant
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    env_file: .env
+    volumes:
+      - ./data:/data:ro          # knowledge-base.zip (в репозиторий не коммитится)
+      - storage:/storage         # SQLite с историей диалогов и заявками, кэш эмбеддингов
+    restart: unless-stopped
+
+  # Демонстрация без ключей API: docker compose --profile mock up
+  # (в .env укажите LLM_BASE_URL=http://mock:8765)
+  mock:
+    build: .
+    image: energytool-consultant
+    profiles: ["mock"]
+    command: ["python", "tools/mock_api.py", "8765", "0.0.0.0"]
+
+volumes:
+  storage:

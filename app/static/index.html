@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EnergyTool — ИИ-консультант</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo">⚡</span>
+      <div>
+        <div class="brand-title">EnergyTool</div>
+        <div class="brand-sub">ИИ-консультант по энергопотреблению</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="toggle" title="Показывать время ответа и использованные документы">
+        <input type="checkbox" id="debugToggle"><span>Отладка</span>
+      </label>
+      <button class="btn ghost" id="leadBtn">Оставить заявку</button>
+      <button class="btn" id="newBtn">Новый диалог</button>
+      <a class="btn ghost hide-embed" href="/admin" target="_blank">История и заявки</a>
+    </div>
+  </header>
+
+  <main class="chat" id="chat" aria-live="polite"></main>
+
+  <form class="composer" id="form">
+    <textarea id="input" rows="1" placeholder="Опишите задачу своими словами, например: «вырос счёт за свет»"
+              maxlength="4000"></textarea>
+    <button class="btn send" id="sendBtn" type="submit" aria-label="Отправить">➤</button>
+  </form>
+  <div class="footnote">Консультант отвечает по материалам EnergyTool. Точный расчёт по объекту готовит специалист.</div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

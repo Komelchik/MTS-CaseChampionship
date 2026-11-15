@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EnergyTool — история и заявки</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="debug-on">
+<div class="admin">
+  <header class="top">
+    <div class="brand">
+      <span class="logo">⚡</span>
+      <div>
+        <div class="brand-title">EnergyTool</div>
+        <div class="brand-sub">История диалогов и заявки для менеджеров</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="btn ghost" href="/api/leads" target="_blank">Заявки JSON</a>
+      <a class="btn" href="/">К чату</a>
+    </div>
+  </header>
+  <div class="tabs">
+    <button class="btn ghost active" data-tab="leads">Заявки</button>
+    <button class="btn ghost" data-tab="sessions">Все диалоги</button>
+    <button class="btn ghost" id="refresh">Обновить</button>
+  </div>
+  <section id="leads"></section>
+  <section id="sessions" hidden>
+    <div class="cols">
+      <div class="list" id="sessionList"></div>
+      <div class="view" id="sessionView"><div class="empty">Выберите диалог слева</div></div>
+    </div>
+  </section>
+</div>
+<script src="/static/admin.js"></script>
+</body>
+</html>
